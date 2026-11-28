@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Words to Masks (W2M)</title>
+<meta name="description" content="Words to Masks: pixel grounding by reading out pretrained MLLM representations.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&family=Source+Sans+3:wght@400;600;700&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* Okabe-Ito, colour-blind safe */
+  --blue:#0072B2; --orange:#E69F00; --verm:#D55E00; --green:#009E73; --sky:#56B4E9; --gray:#8C8C8C; --lgray:#C9CED6;
+  --bg:#ffffff; --surface:#f3f6fa; --surface2:#e3edf7; --ink:#1a1a1a; --muted:#56606e; --line:#d9dee5; --navy:#14284B; --accent:var(--blue); --hi:#d6e8f5;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#0f1622; --surface:#172131; --surface2:#1d2b40; --ink:#e8edf3; --muted:#a3afbf; --line:#2c3a50; --navy:#cfe0f5; --accent:#56B4E9; --hi:#1e3a57; --lgray:#4a5568; } }
+:root[data-theme="dark"]{ --bg:#0f1622; --surface:#172131; --surface2:#1d2b40; --ink:#e8edf3; --muted:#a3afbf; --line:#2c3a50; --navy:#cfe0f5; --accent:#56B4E9; --hi:#1e3a57; --lgray:#4a5568; }
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Source Sans 3",system-ui,-apple-system,"Segoe UI",sans-serif}
+a{color:var(--accent)}
+.wrap{max-width:1080px;margin:0 auto;padding:0 16px}
+h1,h2,h3{font-family:"Source Serif 4",Georgia,serif;color:var(--navy);line-height:1.2}
+h2{font-size:1.85rem;margin:0 0 .35em}
+h3{font-size:1.15rem;margin:0 0 .3em}
+p{margin:.4em 0}
+section{padding:52px 0;border-top:1px solid var(--line)}
+.kicker{font-size:.8rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);margin-bottom:.3em}
+.lead{font-size:1.1rem;color:var(--muted);max-width:760px}
+figure{margin:22px 0 0}
+figure img{width:100%;height:auto;display:block;border-radius:10px;background:#fff;border:1px solid var(--line)}
+figcaption{font-size:.92rem;color:var(--muted);margin-top:8px}
+nav{position:sticky;top:0;z-index:10;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;align-items:center;gap:18px;height:52px;overflow-x:auto;white-space:nowrap}
+nav .brand{font-weight:700;color:var(--navy);text-decoration:none}
+nav a.l{color:var(--muted);text-decoration:none;font-size:.95rem}
+nav a.l:hover{color:var(--accent)}
+nav button{margin-left:auto;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:8px;padding:4px 10px;cursor:pointer;font:inherit;font-size:.85rem}
+header.hero{padding:52px 0 36px;text-align:center}
+header.hero h1{font-size:clamp(2.2rem,5vw,3.4rem);margin:.1em 0}
+header.hero .sub{font-size:clamp(1.1rem,2.4vw,1.4rem);color:var(--muted);margin:0 auto;max-width:760px}
+.authors{font-size:1.1rem;margin:18px 0 2px}
+.affil{color:var(--muted);margin:0 0 20px}
+.affil small{font-size:.85rem}
+.btns{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:9px 18px;border-radius:999px;background:var(--navy);color:var(--bg);text-decoration:none;font-weight:600;font-size:.95rem}
+.btn.soon{background:var(--surface2);color:var(--muted);cursor:default}
+.btn small{font-weight:400;opacity:.8}
+.tldr{font-size:1.15rem;max-width:820px;margin:26px auto 0;text-align:left}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:26px}
+.stat{background:var(--surface);border-radius:12px;padding:14px 16px;text-align:left}
+.stat b{display:block;font-family:"Source Serif 4",serif;font-size:1.9rem;color:var(--accent);line-height:1.1}
+.stat span{color:var(--muted);font-size:.92rem}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:32px;align-items:start}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:20px}
+.card{background:var(--surface);border-radius:12px;padding:16px 18px}
+.card .n{color:var(--accent);font-weight:700;margin-right:6px}
+ul.pts{padding-left:1.1em;margin:.6em 0}
+ul.pts li{margin:.35em 0}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 0}
+.tab{border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:6px 14px;border-radius:999px;cursor:pointer;font:inherit;font-size:.95rem}
+.tab[aria-selected="true"]{background:var(--navy);color:var(--bg);border-color:var(--navy)}
+.panel[hidden]{display:none}
+.chart svg{width:100%;height:auto;display:block;font-family:"Source Sans 3",system-ui,sans-serif}
+.chart .ax{stroke:var(--line)} .chart .tk{fill:var(--muted);font-size:12px} .chart .tt{fill:var(--muted);font-size:13px}
+.chart .lg{fill:var(--ink);font-size:12.5px} .chart .vl{font-size:12px;font-weight:700} .chart .bl{fill:var(--ink);font-size:13px}
+.note{font-size:.88rem;color:var(--muted)}
+.tbl{overflow-x:auto;margin-top:12px}
+table{border-collapse:collapse;width:100%;font-size:.95rem;font-variant-numeric:tabular-nums}
+th,td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:center;white-space:nowrap}
+th{background:var(--navy);color:var(--bg);font-weight:600}
+td:first-child,th:first-child{text-align:left}
+tr.ours td{background:var(--hi);font-weight:700}
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+.modes .card{padding:12px 14px;font-size:.95rem}
+pre.bib{background:var(--surface);border-radius:10px;padding:16px;overflow-x:auto;font:14px/1.5 "JetBrains Mono",monospace}
+.copy{float:right;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;padding:3px 10px;cursor:pointer;font:inherit;font-size:.85rem}
+button.btn{border:0;cursor:pointer;font:inherit;font-weight:600;font-size:.95rem}
+video.demo{display:block;width:100%;max-width:820px;height:auto;margin:20px auto 0;border-radius:10px;border:1px solid var(--line);background:#000;aspect-ratio:16/9}
+footer{padding:28px 0 44px;color:var(--muted);font-size:.9rem;border-top:1px solid var(--line)}
+@media (max-width:760px){
+  .stats{grid-template-columns:1fr 1fr}
+  .grid2,.grid3,.modes{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<nav aria-label="Sections"><div class="wrap">
+  <a class="brand" href="#top">W2M</a>
+  <a class="l" href="#idea">Idea</a>
+  <a class="l" href="#results">Results</a>
+  <a class="l" href="#why">Why it works</a>
+  <a class="l" href="#gallery">Examples</a>
+  <a class="l" href="#bibtex">BibTeX</a>
+  <button id="theme" type="button" aria-label="Toggle dark mode">Theme</button>
+</div></nav>
+
+<header class="hero" id="top"><div class="wrap">
+  <h1>Words to Masks</h1>
+  <p class="sub">Pixel Grounding by Reading Out Pretrained MLLM Representations</p>
+  <p class="authors">Yejie Guo<sup>1</sup>, Haobo Yuan<sup>1</sup>, Haotao Wang<sup>2</sup>, Chung-Chi Tsai<sup>2</sup>, Hsin-Ying Lee<sup>1</sup>, Ming-Hsuan Yang<sup>1</sup></p>
+  <p class="affil"><sup>1</sup>University of California, Merced &nbsp;&nbsp; <sup>2</sup>Qualcomm</p>
+  <div class="btns">
+    <a class="btn soon" aria-disabled="true">arXiv <small>soon</small></a>
+    <a class="btn" href="https://github.com/gyj155/W2M" target="_blank" rel="noopener">Code</a>
+    <a class="btn" href="https://huggingface.co/collections/Gyj155/w2m" target="_blank" rel="noopener">🤗 Models</a>
+    <a class="btn" href="#bibtex">BibTeX</a>
+    <button class="btn" type="button" id="videoBtn" aria-expanded="false" aria-controls="videoBox">▶ Demo video</button>
+  </div>
+  <div id="videoBox" hidden>
+    <video class="demo" id="demoVideo" controls preload="none" playsinline poster="assets/demo_poster.jpg">
+      <source src="assets/demo.mp4" type="video/mp4">
+      Your browser does not support embedded video. <a href="assets/demo.mp4">Download the video</a>.
+    </video>
+  </div>
+  <figure><img src="assets/teaser.jpg" alt="W2M overview: image patches read words differently to produce mask logits; frozen MLLM reaches 70% cIoU and adapted 80%; fewer added parameters, lower latency and a small VQA drop compared with a SAM-based baseline."></figure>
+  <p class="tldr"><b>TL;DR</b>: Pretrained MLLMs already know where things are. W2M lets each image patch read the words it needs, and a small decoder turns that into a mask. No SAM, no [SEG] token, no change to the LLM.</p>
+  <div class="stats">
+    <div class="stat"><b>70%</b><span>cIoU with the MLLM frozen</span></div>
+    <div class="stat"><b>−83%</b><span>added params vs. Sa2VA-8B</span></div>
+    <div class="stat"><b>−87%</b><span>latency vs. Sa2VA-8B</span></div>
+    <div class="stat"><b>−1.3%</b><span>average VQA change</span></div>
+  </div>
+</div></header>
+
+<section id="idea"><div class="wrap">
+  <div class="kicker">Idea</div>
+  <h2>Read out masks instead of re-learning them</h2>
+  <div class="grid2" style="margin-top:14px;grid-template-columns:3fr 2fr;align-items:center">
+    <div>
+      <p class="lead">Existing methods either re-encode the image with SAM, or modify the LLM with new tokens and attention. Both are costly. W2M keeps the backbone unchanged and adds only a 39.9 M decoder.</p>
+      <ul class="pts">
+        <li><b>Contextualized text states</b> already mix each word with the image and the words before it.</li>
+        <li><b>Native ViT features</b> already keep a 32×32 spatial grid, before tokens are compressed for the LLM.</li>
+        <li><b>Adaptive readout</b>: every patch attends to all text states, so it picks the noun, attribute or relation cues it needs.</li>
+      </ul>
+    </div>
+    <figure style="margin:0"><img src="assets/interfaces.jpg" alt="Three segmentation interfaces: (a) specialist-assisted, (b) specialist-free adaptation, (c) native representation readout." loading="lazy"><figcaption>(a) specialist-assisted · (b) specialist-free · (c) W2M</figcaption></figure>
+  </div>
+  <figure><img src="assets/method.jpg" alt="W2M architecture: MLLM backbone, adaptive text readout with real attention maps for girl and ball, and a lightweight four-block decoder." loading="lazy"><figcaption>Patches attend to “girl” and “ball” separately; four light blocks produce the mask.</figcaption></figure>
+</div></section>
+
+<section id="results"><div class="wrap">
+  <div class="kicker">Results</div>
+  <h2>Specialist-level accuracy, much faster</h2>
+  <div class="grid3">
+    <div class="card"><h3>80.0 cIoU</h3><p>W2M-8B on RefCOCO/+/g at 73.8 ms, within 1.9 of Sa2VA-8B (577 ms).</p></div>
+    <div class="card"><h3>85.8 gIoU</h3><p>On gRefCOCO, with “no matching object” answered in language.</p></div>
+    <div class="card"><h3>81.9 cIoU</h3><p>Same readout on Qwen3.5-9B; works across four backbone families.</p></div>
+  </div>
+  <div class="grid2" style="margin-top:28px">
+    <div>
+      <h3>Latency: prefill and autoregressive modes</h3>
+      <div class="chart" id="chLat" role="img" aria-label="Latency: W2M-8B prefill 76.4 ms, W2M-8B autoregressive 151.8 ms, Sa2VA-8B 570.1 ms"></div>
+      <div class="modes">
+        <div class="card"><b>Prefill.</b> The prompt names the target, so one forward pass is enough. No tokens generated.</div>
+        <div class="card"><b>Autoregressive.</b> When an answer is needed, generate it and read each <code>&lt;p&gt;phrase&lt;/p&gt;</code>.</div>
+      </div>
+      <p class="note">The decoder only reads text states, so it works in both modes. Even autoregressive W2M is 3.8× faster than Sa2VA-8B.</p>
+    </div>
+    <div>
+      <h3>General VQA is kept</h3>
+      <div class="chart" id="chVqa" role="img" aria-label="Average VQA drop: W2M-8B 1.3%, W2M-2B 2.4%, Sa2VA-8B 8.9%, SELF1E-8B 15.7%, MLLMSeg-8B 41.7%"></div>
+      <p class="note">Average relative drop over SEED, MMStar, MMBench, MMMU and AI2D. Lower is better.</p>
+    </div>
+  </div>
+</div></section>
+
+<section id="why"><div class="wrap">
+  <div class="kicker">Why it works</div>
+  <h2>The information is already there</h2>
+  <div class="grid2">
+    <div>
+      <h3>A frozen MLLM reaches 70% cIoU</h3>
+      <div class="chart" id="chFrozen" role="img" aria-label="Training curves: adapted 77.5, frozen all text states 70.0, mean pooling 65.5, last token 64.5"></div>
+      <p class="note">Same data and initialization. Reading all text states beats a single pooled or last-token vector by 4.5–5.5 points.</p>
+    </div>
+    <div>
+      <h3>Better segmentation–VQA balance</h3>
+      <div class="chart" id="chPareto" role="img" aria-label="With 0 to 50% VQA data in training, W2M stays above SELF1E-, PixelLM- and UFO-style interfaces on both axes"></div>
+      <p class="note">Adding 0 → 50% VQA data to training (InternVL3-2B). Up and to the right is better.</p>
+    </div>
+  </div>
+</div></section>
+
+<section id="gallery"><div class="wrap">
+  <div class="kicker">Examples</div>
+  <h2>Qualitative results</h2>
+  <div class="tabs" role="tablist" id="galTabs">
+    <button class="tab" role="tab" aria-selected="true" data-p="g1">Comparison</button>
+    <button class="tab" role="tab" aria-selected="false" data-p="g2">Multi-task</button>
+    <button class="tab" role="tab" aria-selected="false" data-p="g3">Word attention</button>
+    <button class="tab" role="tab" aria-selected="false" data-p="g4">Frozen vs. adapted</button>
+    <button class="tab" role="tab" aria-selected="false" data-p="g5">Failure cases</button>
+  </div>
+  <figure class="panel" id="g1" role="tabpanel"><img src="assets/qual.jpg" alt="Comparison with SELF1E-8B and Sa2VA-8B, plus grounded conversation and GRES examples" style="max-width:760px;margin:0 auto" loading="lazy"><figcaption>W2M isolates multi-constraint targets without distractor leakage.</figcaption></figure>
+  <figure class="panel" id="g2" role="tabpanel" hidden><img src="assets/tasks.jpg" alt="One W2M-8B model across RES, GRES, grounded conversation, ReasonSeg and multi-round segmentation" style="max-width:860px;margin:0 auto" loading="lazy"><figcaption>One model and decoder across RES, GRES, GCG, ReasonSeg and multi-round dialogue.</figcaption></figure>
+  <div class="panel" id="g3" role="tabpanel" hidden>
+    <figure><img src="assets/attn_1.jpg" alt="Word-level readout attention maps, part 1" style="max-width:860px;margin:0 auto" loading="lazy"></figure>
+    <figure><img src="assets/attn_2.jpg" alt="Word-level readout attention maps, part 2" style="max-width:860px;margin:0 auto" loading="lazy"><figcaption>Repeated nouns attend to different instances; modifiers like “left” carry most of the weight.</figcaption></figure>
+  </div>
+  <figure class="panel" id="g4" role="tabpanel" hidden><img src="assets/frozen_vs_adapted.jpg" alt="Frozen versus adapted readout predictions with IoU and boundary IoU" style="max-width:860px;margin:0 auto" loading="lazy"><figcaption>Frozen readout already localizes; adaptation sharpens boundaries and resolves fine comparisons.</figcaption></figure>
+  <figure class="panel" id="g5" role="tabpanel" hidden><img src="assets/failures.jpg" alt="Failure cases: thin structures, tiny targets, relational confusion, multi-target omission" style="max-width:860px;margin:0 auto" loading="lazy"><figcaption>Thin or tiny structures remain coarse; image-guided boundary refinement is left to future work.</figcaption></figure>
+</div></section>
+
+<section id="bibtex"><div class="wrap">
+  <div class="kicker">Citation</div>
+  <h2>BibTeX</h2>
+<pre class="bib"><button class="copy" type="button" id="copyBib">Copy</button><code id="bib">@article{guo2026w2m,
+  title   = {Words to Masks: Pixel Grounding by Reading Out Pretrained MLLM Representations},
+  author  = {Guo, Yejie and Yuan, Haobo and Wang, Haotao and Tsai, Chung-Chi and Lee, Hsin-Ying and Yang, Ming-Hsuan},
+  year    = {2026}
+}</code></pre>
+</div></section>
+
+<footer><div class="wrap">Colours follow the Okabe-Ito colour-blind-safe palette.</div></footer>
+
+<script>
+const $=s=>document.getElementById(s);
+// theme toggle
+(function(){
+  const root=document.documentElement, b=$('theme');
+  try{const t=localStorage.getItem('w2m-theme'); if(t) root.dataset.theme=t;}catch(e){}
+  b.addEventListener('click',()=>{
+    const dark=root.dataset.theme? root.dataset.theme==='dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+    root.dataset.theme=dark?'light':'dark';
+    try{localStorage.setItem('w2m-theme',root.dataset.theme);}catch(e){}
+  });
+})();
+// tabs
+(function(){
+  const bs=[...$('galTabs').querySelectorAll('.tab')];
+  bs.forEach(b=>b.addEventListener('click',()=>bs.forEach(x=>{x.setAttribute('aria-selected',x===b);$(x.dataset.p).hidden=x!==b;})));
+})();
+// horizontal stacked bars
+function hbars(el,o){
+  const W=560,L=150,R=70,T=8,rowH=o.rowH||38,H=T+o.rows.length*rowH+(o.legend?58:30);
+  const sx=v=>L+v/o.max*(W-L-R); let g='';
+  for(let v=0;v<=o.max;v+=o.step) g+=`<line class="ax" x1="${sx(v)}" x2="${sx(v)}" y1="${T}" y2="${T+o.rows.length*rowH}"/><text class="tk" x="${sx(v)}" y="${T+o.rows.length*rowH+16}" text-anchor="middle">${v}</text>`;
+  o.rows.forEach((r,i)=>{const y=T+i*rowH+7,h=rowH-14; let x=0;
+    g+=`<text class="bl" x="${L-8}" y="${y+h/2+4}" text-anchor="end" font-weight="${r.bold?700:400}">${r.name}</text>`;
+    r.parts.forEach((v,j)=>{ if(v>0) g+=`<rect x="${sx(x)}" y="${y}" width="${sx(x+v)-sx(x)}" height="${h}" fill="${o.colors[j]}"/>`; x+=v; });
+    g+=`<text class="vl" x="${sx(x)+6}" y="${y+h/2+4}" fill="var(--ink)">${r.label}</text>`;});
+  if(o.legend) o.legend.forEach((n,j)=>{const lx=L+(j%3)*135, ly=T+o.rows.length*rowH+34+Math.floor(j/3)*18;
+    g+=`<rect x="${lx}" y="${ly-9}" width="11" height="11" fill="${o.colors[j]}"/><text class="lg" x="${lx+16}" y="${ly}">${n}</text>`;});
+  el.innerHTML=`<svg viewBox="0 0 ${W} ${H+(o.legend?18:0)}" xmlns="http://www.w3.org/2000/svg">${g}</svg>`;
+}
+hbars($('chLat'),{max:600,step:100,colors:['var(--blue)','var(--verm)','var(--sky)','var(--orange)','var(--green)','var(--lgray)'],
+  legend:['Vision encoder','SAM 2 encoder','LLM prefill','AR decoding','Mask decoder','Other'],rows:[
+  {name:'W2M-8B, prefill',bold:1,parts:[20.7,0,40.1,0,5.7,8.2],label:'76 ms'},
+  {name:'W2M-8B, AR',bold:1,parts:[18.3,0,39.0,79.6,5.6,6.8],label:'152 ms'},
+  {name:'Sa2VA-8B',parts:[52.2,23.7,316.0,108.1,6.1,66.0],label:'570 ms'}]});
+hbars($('chVqa'),{max:45,step:10,rowH:34,colors:['var(--blue)'],rows:[
+  {name:'W2M-8B',bold:1,parts:[1.3],label:'1.3'},{name:'W2M-2B',bold:1,parts:[2.4],label:'2.4'},
+  {name:'Sa2VA-8B',parts:[8.9],label:'8.9'},{name:'SELF1E-8B',parts:[15.7],label:'15.7'},{name:'MLLMSeg-8B',parts:[41.7],label:'41.7'}]}
+);
+// gray bars for baselines in VQA chart
+$('chVqa').querySelectorAll('rect').forEach((r,i)=>{ if(i>1) r.setAttribute('fill','var(--gray)'); });
+// line charts with distinct colour + marker + dash per series
+function marker(t,x,y,c,r=4.5){
+  if(t==='square')return `<rect x="${x-r}" y="${y-r}" width="${2*r}" height="${2*r}" fill="${c}"/>`;
+  if(t==='triangle')return `<polygon points="${x},${y-r*1.2} ${x-r*1.1},${y+r*.9} ${x+r*1.1},${y+r*.9}" fill="${c}"/>`;
+  if(t==='diamond')return `<polygon points="${x},${y-r*1.3} ${x+r*1.1},${y} ${x},${y+r*1.3} ${x-r*1.1},${y}" fill="${c}"/>`;
+  return `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>`;
+}
+function lineChart(el,o){
+  const W=560,H=380,L=52,R=o.padR||70,T=14,B=92;
+  const sx=v=>L+(v-o.x[0])/(o.x[1]-o.x[0])*(W-L-R), sy=v=>T+(1-(v-o.y[0])/(o.y[1]-o.y[0]))*(H-T-B);
+  let g='';
+  for(let v=o.y[0];v<=o.y[1]+1e-9;v+=o.y[2]) g+=`<line class="ax" x1="${L}" x2="${W-R}" y1="${sy(v)}" y2="${sy(v)}"/><text class="tk" x="${L-8}" y="${sy(v)+4}" text-anchor="end">${+v.toFixed(2)}</text>`;
+  for(let v=o.x[0];v<=o.x[1]+1e-9;v+=o.x[2]) g+=`<text class="tk" x="${sx(v)}" y="${H-B+18}" text-anchor="middle">${+v.toFixed(2)}</text>`;
+  g+=`<text class="tt" x="${(L+W-R)/2}" y="${H-B+38}" text-anchor="middle">${o.xl}</text><text class="tt" transform="translate(14 ${(T+H-B)/2}) rotate(-90)" text-anchor="middle">${o.yl}</text>`;
+  if(o.ref) g+=`<line x1="${L}" x2="${W-R}" y1="${sy(o.ref)}" y2="${sy(o.ref)}" stroke="var(--gray)" stroke-dasharray="6 5" stroke-width="1.5"/>`;
+  o.s.forEach(s=>{
+    g+=`<polyline points="${s.p.map(([x,y])=>`${sx(x)},${sy(y)}`).join(' ')}" fill="none" stroke="${s.c}" stroke-width="2.2" stroke-dasharray="${s.d||''}"/>`;
+    s.p.forEach(([x,y],i)=>{ if(!o.every||i%o.every===0||i===s.p.length-1) g+=marker(s.m,sx(x),sy(y),s.c); });
+    (s.lab||[]).forEach(([i,t,dx,dy])=>{const [x,y]=s.p[i]; g+=`<text class="vl" x="${sx(x)+(dx||8)}" y="${sy(y)+(dy||4)}" fill="${s.c}">${t}</text>`;});
+  });
+  o.s.forEach((s,i)=>{const lx=L+(i%2)*230, ly=H-B+62+Math.floor(i/2)*20;
+    g+=`<line x1="${lx}" x2="${lx+30}" y1="${ly}" y2="${ly}" stroke="${s.c}" stroke-width="2.2" stroke-dasharray="${s.d||''}"/>${marker(s.m,lx+15,ly,s.c)}<text class="lg" x="${lx+38}" y="${ly+4}">${s.n}</text>`;});
+  el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">${g}</svg>`;
+}
+const STEPS=[0,200,400,600,800,1000,1200,1400,1600,1800,2000,2200,2400,2600,2800,3000,3200,3400,3600,3800,4000,4200,4400,4600,4800,5000,5200,5400,5600,5704].map(t=>t*64*3/1e6);
+const fz=a=>a.map((v,i)=>[STEPS[i],v]);
+lineChart($('chFrozen'),{x:[0,1.2,0.2],y:[0,80,20],xl:'Mask samples seen (M)',yl:'Avg. cIoU (%)',every:3,s:[
+ {n:'W2M, LoRA-adapted',c:'var(--blue)',m:'circle',p:fz([0.7,64.1,68.9,72.2,72.3,73.2,73.4,74.8,74.0,73.8,75.6,75.1,75.9,75.8,76.4,76.3,76.3,76.8,77.4,76.5,77.2,77.3,77.3,77.5,77.4,77.4,77.5,77.5,77.5,77.5]),lab:[[29,'77.5']]},
+ {n:'W2M, frozen',c:'var(--green)',m:'square',d:'7 4',p:fz([0.7,45.9,59.8,62.9,61.3,65.4,62.0,67.0,65.9,67.0,68.1,68.5,68.6,67.4,68.6,67.9,68.9,69.0,69.0,69.2,70.1,68.7,70.2,70.2,69.8,70.0,70.1,70.0,70.0,70.0]),lab:[[29,'70.0',8,-4]]},
+ {n:'Mean pool, frozen',c:'var(--orange)',m:'triangle',d:'3 3',p:fz([0.3,22.7,33.6,35.0,40.1,41.7,41.4,44.1,48.8,52.8,55.9,56.5,58.6,58.9,59.2,60.9,61.9,63.0,63.2,63.0,63.7,62.8,64.7,65.2,65.1,65.1,65.1,65.5,65.5,65.5]),lab:[[29,'65.5',8,9]]},
+ {n:'Last token, frozen',c:'var(--verm)',m:'diamond',d:'1 3',p:fz([0.5,29.5,34.5,37.3,42.0,44.1,44.8,50.3,54.3,56.5,56.1,56.1,58.3,59.1,61.3,60.3,60.3,61.9,62.4,61.5,63.0,63.1,63.4,64.1,63.9,64.1,64.1,64.5,64.5,64.5]),lab:[[29,'64.5',8,22]]},
+]});
+lineChart($('chPareto'),{x:[56,74,2],y:[44,72,4],xl:'Avg. RefCOCO/+/g val cIoU (%)',yl:'Avg. VQA accuracy (%)',ref:64.66,padR:20,s:[
+ {n:'W2M (ours)',c:'var(--blue)',m:'circle',p:[[71.86,59.22],[71.21,67.64],[70.16,68.34],[68.49,69.23]],lab:[[0,'0%',8,4],[3,'50%',-10,-10]]},
+ {n:'SELF1E-style',c:'var(--green)',m:'square',d:'7 4',p:[[71.23,57.68],[70.67,65.33],[69.62,66.82],[67.91,67.89]],lab:[[0,'0%',-28,4],[3,'50%',-30,-8]]},
+ {n:'PixelLM-style',c:'var(--orange)',m:'triangle',d:'3 3',p:[[68.09,59.18],[65.62,65.52],[63.27,66.87],[58.82,67.84]],lab:[[0,'0%',-10,18],[3,'50%',-6,-10]]},
+ {n:'UFO-style',c:'var(--verm)',m:'diamond',d:'1 3',p:[[62.84,46.29],[62.15,63.43],[60.75,65.65],[57.70,67.17]],lab:[[0,'0%',8,4],[3,'50%',-6,-10]]},
+]});
+// demo video: collapsed until requested
+$('videoBtn').addEventListener('click',()=>{
+  const box=$('videoBox'), v=$('demoVideo'), open=box.hidden;
+  box.hidden=!open; $('videoBtn').setAttribute('aria-expanded',open);
+  $('videoBtn').textContent=open?'✕ Hide video':'▶ Demo video';
+  if(open){ v.play().catch(()=>{}); } else { v.pause(); }
+});
+$('copyBib').addEventListener('click',()=>{navigator.clipboard&&navigator.clipboard.writeText($('bib').textContent).then(()=>{$('copyBib').textContent='Copied';setTimeout(()=>$('copyBib').textContent='Copy',1500);});});
+</script>
+</body>
+</html>
