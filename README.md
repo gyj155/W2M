@@ -2,7 +2,7 @@
 
 # Words to Masks: Pixel Grounding by Reading Out Pretrained MLLM Representations
 
-[![arXiv](https://img.shields.io/badge/arXiv-coming%20soon-b31b1b.svg)](#)
+[![arXiv](https://img.shields.io/badge/arXiv-2612.02971-b31b1b.svg)](https://arxiv.org/abs/2612.02971)
 [![Project Page](https://img.shields.io/badge/Project-Page-0072B2.svg)](https://gyj155.github.io/W2M/)
 [![Hugging Face](https://img.shields.io/badge/%F0%9F%A4%97%20Hugging%20Face-Models-ffc107.svg)](https://huggingface.co/collections/Gyj155/w2m)
 
@@ -20,7 +20,7 @@
 
 ## TODO
 
-- [ ] Release paper
+- [x] Release paper ([arXiv](https://arxiv.org/abs/2612.02971))
 - [x] Release weights ([Hugging Face](https://huggingface.co/collections/Gyj155/w2m))
 - [ ] Release inference code
 - [ ] Release training code
@@ -29,8 +29,9 @@
 
 ```bibtex
 @article{guo2026w2m,
-  title  = {Words to Masks: Pixel Grounding by Reading Out Pretrained MLLM Representations},
-  author = {Guo, Yejie and Yuan, Haobo and Wang, Haotao and Tsai, Chung-Chi and Lee, Hsin-Ying and Yang, Ming-Hsuan},
-  year   = {2026}
+  title   = {Words to Masks: Pixel Grounding by Reading Out Pretrained MLLM Representations},
+  author  = {Guo, Yejie and Yuan, Haobo and Wang, Haotao and Tsai, Chung-Chi and Lee, Hsin-Ying and Yang, Ming-Hsuan},
+  journal = {arXiv preprint arXiv:2612.02971},
+  year    = {2026}
 }
 ```
