@@ -1,0 +1,20 @@
+{
+  "bert": {
+    "repo": "google-bert/bert-base-uncased",
+    "revision": "86b5e0934494bd15c9632b12f734a8a67f723594"
+  },
+  "java": {
+    "version": "17.0.21+9",
+    "package": {
+      "name": "OpenJDK17U-jre_x64_linux_hotspot_17.0.21_9.tar.gz",
+      "link": "https://github.com/adoptium/temurin17-binaries/releases/download/jdk-17.0.21%2B9/OpenJDK17U-jre_x64_linux_hotspot_17.0.21_9.tar.gz",
+      "size": 46726088,
+      "checksum": "9f41bf88c7900c7097444a1bdeb84146ae692bc08842490ab098063c74bf9a8a"
+    }
+  },
+  "scorer": {
+    "repo": "mbzuai-oryx/groundingLMM",
+    "path": "eval/gcg/evaluate.py",
+    "git_blob": "476953f2479b5a2468ba3b9e94eaded610ed6459"
+  }
+}

@@ -18,12 +18,64 @@
   <img src="assets/method.png" width="100%" alt="W2M architecture: native vision features from the MLLM backbone, adaptive text readout where image patches attend to contextualized text states, and a lightweight four-block decoder.">
 </p>
 
-## TODO
+## Quick start
 
-- [x] Release paper ([arXiv](https://arxiv.org/abs/2612.02971))
-- [x] Release weights ([Hugging Face](https://huggingface.co/collections/Gyj155/w2m))
-- [ ] Release inference code
-- [ ] Release training code
+The tested environment uses Python 3.11, PyTorch 2.7.1 and CUDA 12.8. Choose the dependency set for your checkpoint. The InternVL3 main models, their specialists and the Sa2VA-initialized model use the following installation.
+
+```bash
+python3.11 -m venv .venv
+source .venv/bin/activate
+python -m pip install torch==2.7.1 torchvision==0.22.1 --index-url https://download.pytorch.org/whl/cu128
+python -m pip install '.[internvl3]'
+```
+
+For InternVL3.5 and Qwen3-VL, install `.[native]` in a separate environment. For Qwen3.5, install `.[native,qwen35]`. See [training](docs/training.md) for the hardware and optimizer settings.
+
+Point `MODEL` to a downloaded W2M model directory. The inference loader also accepts a Hugging Face model ID. For an image containing a bicycle, run
+
+```bash
+python -m w2m.predict --model "$MODEL" --image street.jpg \
+    --question "Please segment the bicycle in this image." --output bicycle.png
+```
+
+The output is a binary PNG at the input resolution. White pixels indicate the requested object. Each Hugging Face model repository includes the backbone, spatial decoder, processor and training recipe.
+
+## Models
+
+| Model | Hugging Face |
+| --- | --- |
+| InternVL3 | [2B](https://huggingface.co/Gyj155/W2M-2B) · [8B](https://huggingface.co/Gyj155/W2M-8B) |
+| InternVL3.5 | [2B](https://huggingface.co/Gyj155/W2M-InternVL3.5-2B) · [8B](https://huggingface.co/Gyj155/W2M-InternVL3.5-8B) |
+| Qwen3-VL | [2B](https://huggingface.co/Gyj155/W2M-Qwen3-VL-2B) · [8B](https://huggingface.co/Gyj155/W2M-Qwen3-VL-8B) |
+| Qwen3.5 | [2B](https://huggingface.co/Gyj155/W2M-Qwen3.5-2B) · [9B](https://huggingface.co/Gyj155/W2M-Qwen3.5-9B) |
+| Sa2VA-InternVL3 | [8B](https://huggingface.co/Gyj155/W2M-Sa2VA-InternVL3-8B) |
+| InternVL3 · RES | [2B](https://huggingface.co/Gyj155/W2M-2B-RES) · [8B](https://huggingface.co/Gyj155/W2M-8B-RES) |
+| InternVL3 · GRES | [2B](https://huggingface.co/Gyj155/W2M-2B-GRES) · [8B](https://huggingface.co/Gyj155/W2M-8B-GRES) |
+| InternVL3 · GCG | [2B](https://huggingface.co/Gyj155/W2M-2B-GCG) · [8B](https://huggingface.co/Gyj155/W2M-8B-GCG) |
+| InternVL3 · Multi-round | [2B](https://huggingface.co/Gyj155/W2M-2B-MR) · [8B](https://huggingface.co/Gyj155/W2M-8B-MR) |
+
+## Training and evaluation
+
+To help reproduce our results, we release [training curves](https://huggingface.co/datasets/Gyj155/W2M-Training-Curves) for all 17 W2M models across 25 training runs.
+
+W2M-2B and W2M-8B use LoRA with rank 256, alpha 512 and dropout 0.05 on both the vision encoder and the language model.
+
+- [Data preparation](docs/data.md) uses the [W2M-Data manifests](https://huggingface.co/datasets/Gyj155/W2M-Data) to build training and evaluation records.
+- [Training](docs/training.md) covers the data format, model configurations, distributed training, fine-tuning and resumption.
+- [Evaluation](docs/evaluation.md) describes the supported tasks, split definitions, scoring and output files.
+- [Third-party components](docs/third_party.md) lists the upstream sources and their notices.
+
+## Repository layout
+
+```text
+src/w2m/
+├── modeling/      # Backbones, spatial decoder, vocabulary and losses
+├── data/          # Records, conversation batches, phrase spans and masks
+├── training/      # Optimization, batch scheduling, fine-tuning and checkpoints
+├── inference/     # Direct segmentation and multi-turn conversations
+├── benchmarks/    # Task evaluators, metrics and qualitative results
+└── vendor/        # Third-party implementations and licenses
+```
 
 ## Citation
 
@@ -35,3 +87,7 @@
   year    = {2026}
 }
 ```
+
+## License
+
+W2M is released under the [Apache License 2.0](LICENSE).

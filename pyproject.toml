@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "w2m"
+version = "0.1.0"
+description = "Language-conditioned segmentation with multimodal language models"
+requires-python = ">=3.11"
+dependencies = ["torch>=2.6", "torchvision>=0.21", "accelerate>=0.34", "huggingface-hub>=0.28", "safetensors>=0.4.3", "Pillow>=10", "numpy", "pycocotools", "einops", "timm", "opencv-python-headless"]
+
+[project.optional-dependencies]
+internvl3 = ["transformers==4.49.0", "peft==0.11.1"]
+native = ["transformers==5.4.0", "peft==0.18.1", "sentencepiece"]
+gcg = ["requests", "pycocoevalcap==1.2", "scikit-learn==1.7.2"]
+qwen35 = ["flash-linear-attention==0.4.1", "fla-core==0.4.1"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+"*" = ["LICENSE", "LICENSE.*", "AUTHORS.*", "NOTICE.md"]
